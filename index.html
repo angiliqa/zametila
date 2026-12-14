@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f6ef">
+  <meta name="description" content="Личный дневник коротких записей и идей для историй.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Заметила">
+  <title>Заметила</title>
+  <link rel="icon" href="./assets/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./fonts.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">К содержанию</a>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a class="wordmark" href="#diary" aria-label="Заметила — дневник">
+        <svg class="brand-mark" width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="1" y="1" width="38" height="38" rx="10" fill="currentColor"/>
+          <g fill="#fff5df"><ellipse cx="20" cy="12.4" rx="2.7" ry="6.2"/><ellipse cx="20" cy="27.6" rx="2.7" ry="6.2"/>
+          <g transform="rotate(60 20 20)"><ellipse cx="20" cy="12.4" rx="2.7" ry="6.2"/><ellipse cx="20" cy="27.6" rx="2.7" ry="6.2"/></g>
+          <g transform="rotate(120 20 20)"><ellipse cx="20" cy="12.4" rx="2.7" ry="6.2"/><ellipse cx="20" cy="27.6" rx="2.7" ry="6.2"/></g></g>
+          <circle cx="20" cy="20" r="2.9" fill="#efb471"/>
+        </svg>
+        <span>Заметила</span>
+      </a>
+      <nav class="tabs" aria-label="Разделы приложения">
+        <a href="#diary" data-tab="diary" aria-current="page">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="15.3" height="17" rx="2.6"/><path d="M8.2 4v16M11.5 9h4.5M11.5 12h3"/></svg>
+          <span>Дневник</span>
+        </a>
+        <a href="#ideas" data-tab="ideas">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 4 1.8 5.3 5.2 1.9-5.2 1.9-1.8 5.3-1.8-5.3-5.2-1.9 5.2-1.9zM18.5 2.8v4M16.5 4.8h4M19 16v4.4m-2.2-2.2h4.4"/></svg>
+          <span>Идеи</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main id="content" class="frame content" tabindex="-1">
+    <p id="app-message" class="app-message" role="alert" hidden></p>
+    <section id="diary" class="workspace" aria-labelledby="diary-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <h1 id="diary-title">Две фразы <em>о дне</em></h1>
+          <p>Что сегодня случилось? Что из этого хочется запомнить?</p>
+        </div>
+        <div class="hero-art" aria-hidden="true"><img src="./assets/still-life.webp" alt="" width="780" height="560"></div>
+      </div>
+      <div class="panel-grid">
+        <section id="diary-editor" class="editor-panel" aria-label="Редактор записи"></section>
+        <aside id="diary-history" class="history-panel" aria-label="История дневника"></aside>
+      </div>
+    </section>
+    <section id="ideas" class="workspace" aria-labelledby="ideas-title" hidden>
+      <div class="hero hero-ideas">
+        <div class="hero-copy">
+          <h1 id="ideas-title">Четыре <em>истории</em></h1>
+          <p>Выбери одно существительное и вспомни четыре случая, связанные с ним.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true"><img src="./assets/still-life.webp" alt="" width="780" height="560"></div>
+      </div>
+      <div class="panel-grid">
+        <section id="ideas-editor" class="editor-panel" aria-label="Редактор идеи"></section>
+        <aside id="ideas-history" class="history-panel" aria-label="Сохранённые идеи"></aside>
+      </div>
+    </section>
+    <noscript><p class="app-message">Для дневника и упражнений включи JavaScript в браузере.</p></noscript>
+  </main>
+  <footer class="frame footnote">
+    <svg width="15" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8.2" width="12" height="9.3" rx="2"/><path d="M6.5 8.2V6a3.5 3.5 0 0 1 7 0v2.2M10 12v2"/></svg>
+    <span>Записи хранятся на этом устройстве.</span>
+  </footer>
+</body>
+</html>
