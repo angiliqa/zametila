@@ -1,4 +1,5 @@
 import {listEntries, newIdeaId, readEntry, writeFields} from './store.js';
+import {nextWord, promptLabel} from './words.js';
 
 const prompts = [
   ['best', 'Лучший', 'Что особенно порадовало?'],
@@ -28,6 +29,7 @@ export function initIdeas() {
   const rows = new Map();
   let activeId = newIdeaId();
   let pending = {};
+  let suggestion = null;
 
   const editorHead = make('div', 'editor-head');
   const editorTitle = make('h2', '', 'Карточка слова');
@@ -35,7 +37,10 @@ export function initIdeas() {
   const newButton = action('Новое слово', 'quiet-button', () => {
     if (!save()) return;
     openCard(newIdeaId(), null);
-    inputs.get('noun').focus();
+    suggestion = nextWord();
+    inputs.get('noun').value = suggestion;
+    updateLabels();
+    showStatus('Запиши воспоминание, чтобы сохранить слово «' + suggestion + '».');
   });
   editorHead.append(editorTitle, newButton);
 
@@ -55,6 +60,13 @@ export function initIdeas() {
     if (key === 'noun') input.type = 'text';
     else input.rows = 3;
     input.addEventListener('input', () => {
+      if (key === 'noun') {
+        suggestion = null;
+        updateLabels();
+      } else if (suggestion !== null) {
+        if (!input.value.trim() && !Object.keys(pending).length) return;
+        pending.noun = suggestion;
+      }
       pending[key] = input.value;
       save();
     });
@@ -63,10 +75,24 @@ export function initIdeas() {
     return wrap;
   }
 
-  const noun = field('noun', 'Существительное', 'Например, концерт');
+  function updateLabels() {
+    const word = inputs.get('noun').value;
+    for (const [key, fallback] of prompts) {
+      const label = inputs.get(key).labels[0].querySelector('span');
+      label.textContent = promptLabel(word, key, fallback);
+    }
+  }
+
+  const guide = make('details', 'word-guide');
+  guide.append(
+    make('summary', '', 'Как выбрать слово'),
+    make('p', '', 'Возьми что-то знакомое из своей жизни. Например, «поездка». Какую поездку ты помнишь самой первой? Куда ездила в последний раз? Какую с удовольствием повторила бы? А какая прошла хуже всех?'),
+    make('p', '', 'Начни с того, что пришло на ум. Хватит пары слов, которые помогут вспомнить эпизод. Остальные поля можно оставить пустыми.')
+  );
+  const noun = field('noun', 'Существительное', 'Нажми «Новое слово» или введи своё');
   const grid = make('div', 'idea-grid');
   for (const [key, label, placeholder] of prompts) grid.append(field(key, label, placeholder));
-  editor.replaceChildren(editorHead, noun, grid, footer);
+  editor.replaceChildren(editorHead, noun, guide, grid, footer);
 
   const historyHead = make('div', 'history-head');
   historyHead.append(make('h2', '', 'Мои слова'));
@@ -148,8 +174,10 @@ export function initIdeas() {
   function openCard(id, entry) {
     rows.get(activeId)?.button.removeAttribute('aria-current');
     activeId = id;
+    suggestion = null;
     rows.get(activeId)?.button.setAttribute('aria-current', 'true');
     for (const [key, input] of inputs) input.value = entry?.[key] || '';
+    updateLabels();
     showStatus(entry ? 'Сохранено на этом устройстве' : '');
   }
 
@@ -169,6 +197,7 @@ export function initIdeas() {
       return false;
     }
     pending = {};
+    suggestion = null;
     window.removeEventListener('beforeunload', warnIfUnsaved);
     if (entry) updateRow(entry);
     else removeRow(activeId);
@@ -183,12 +212,13 @@ export function initIdeas() {
     const {kind, id} = event.detail;
     if (kind && kind !== 'ideas') return;
     const latest = refreshHistory();
-    if (!latest || (id && id !== activeId)) return;
+    if (!latest || suggestion !== null || (id && id !== activeId)) return;
     const current = latest.find(entry => entry.id === activeId);
     for (const [key, input] of inputs) {
       const value = current?.[key] || '';
       if (!(key in pending) && input.value !== value) input.value = value;
     }
+    updateLabels();
     if (!Object.keys(pending).length) showStatus(current ? 'Сохранено на этом устройстве' : '');
   });
 }

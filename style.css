@@ -136,3 +136,29 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+.word-guide { margin: 14px 0; color: var(--muted); font-size: 14px; }
+.word-guide summary { width: fit-content; color: var(--cobalt-dark); font-weight: 600; cursor: pointer; padding: 5px 0; }
+.word-guide summary:focus-visible { outline: 3px solid #5474ba; outline-offset: 3px; }
+.word-guide[open] { border-left: 2px solid #cfb9a2; padding-left: 12px; }
+.word-guide p { max-width: 62ch; margin-top: 6px; }
+.word-guide a { color: var(--cobalt-dark); }
+.drafts-intro { padding: clamp(16px,3vw,32px) 0 4px; }
+.drafts-intro h1 { font: 400 clamp(38px,5.2vw,72px)/1.07 var(--serif); letter-spacing: -.055em; }
+.drafts-intro p { margin: 12px 0 0; color: var(--muted); }
+.draft-types { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+.draft-types legend { padding: 0; margin-bottom: 8px; color: #414643; font-size: 13px; font-weight: 650; }
+.draft-type-options, .draft-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.draft-type-options label { display: inline-flex; gap: 7px; align-items: center; padding: 8px 11px; min-height: 44px; cursor: pointer; border: 1px solid var(--rule); border-radius: 9px; background: #f9f7f0; }
+.draft-type-options input { margin: 0; accent-color: var(--cobalt); }
+.draft-type-options label:has(input:checked) { border-color: var(--cobalt); background: #edf0f7; }
+.draft-body textarea { min-height: 170px; }
+.draft-filters { margin: 0 0 14px; gap: 3px; }
+.draft-filters button { min-height: 40px; padding: 6px 9px; border: 1px solid transparent; border-radius: 7px; font-size: 13px; font-weight: 600; background: transparent; color: var(--muted); }
+.draft-filters button[aria-pressed=true] { border-color: #c4cbd7; background: #e4e9f4; color: var(--cobalt-dark); }
+@media (max-width: 570px) {
+  .masthead-inner { flex-wrap: wrap; gap: 8px; padding-block: 11px 9px; }
+  .masthead-inner .tabs { flex: 1 0 100%; }
+  .masthead-inner .tabs a { flex: 1; min-height: 44px; padding: 6px; }
+  .draft-filters button { min-height: 44px; }
+}

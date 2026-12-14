@@ -1,16 +1,18 @@
 import {initDiary} from './diary.js';
 import {initIdeas} from './ideas.js';
+import {initDrafts} from './drafts.js';
 
 const links = [...document.querySelectorAll('[data-tab]')];
-const screens = ['diary', 'ideas'];
+const titles = {diary: 'Дневник', ideas: 'Слова', drafts: 'Черновики'};
 function showTab() {
-  const selected = location.hash === '#ideas' ? 'ideas' : 'diary';
-  for (const id of screens) document.getElementById(id).hidden = id !== selected;
+  const hash = location.hash.slice(1);
+  const selected = Object.hasOwn(titles, hash) ? hash : 'diary';
+  for (const id of Object.keys(titles)) document.getElementById(id).hidden = id !== selected;
   for (const link of links) {
     if (link.dataset.tab === selected) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.title = (selected === 'ideas' ? 'Идеи' : 'Дневник') + ' · Заметила';
+  document.title = titles[selected] + ' · Заметила';
 }
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
@@ -21,7 +23,7 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0);
 });
 showTab();
-for (const init of [initDiary, initIdeas]) {
+for (const init of [initDiary, initIdeas, initDrafts]) {
   try {
     init();
   } catch (error) {

@@ -1,7 +1,8 @@
 const namespace = 'zametila.v1/';
 const fields = {
   days: ['first', 'second'],
-  ideas: ['noun', 'best', 'worst', 'first', 'last']
+  ideas: ['noun', 'best', 'worst', 'first', 'last'],
+  drafts: ['kind', 'body']
 };
 const readFailure = 'Не удалось открыть записи на этом устройстве. Проверь доступ к хранилищу браузера.';
 const writeFailure = 'Не удалось сохранить текст на устройстве. Проверь свободное место и попробуй ещё раз.';
@@ -25,7 +26,7 @@ function validId(kind, id) {
     const date = new Date(id + 'T12:00:00Z');
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === id;
   }
-  return kind === 'ideas' && /^[a-z0-9-]{1,80}$/.test(id);
+  return (kind === 'ideas' || kind === 'drafts') && /^[a-z0-9-]{1,80}$/.test(id);
 }
 
 export function readEntry(kind, id) {
@@ -38,6 +39,7 @@ export function readEntry(kind, id) {
   } catch {
     throw new Error(readFailure);
   }
+  if (kind === 'drafts') return result.body.trim() ? result : null;
   return fields[kind].some(field => result[field].trim()) ? result : null;
 }
 
@@ -64,8 +66,16 @@ export function writeFields(kind, id, patch) {
   if (!entries.every(([name, value]) => fields[kind].includes(name) && typeof value === 'string')) {
     throw new Error('Не удалось прочитать изменения.');
   }
+  if (kind === 'drafts' && Object.hasOwn(patch, 'kind') && !['shoot', 'text', 'hook'].includes(patch.kind)) {
+    throw new Error('Выбери тип черновика.');
+  }
   // An individual field has its own key, so independent edits from two tabs do not overwrite each other.
   try {
+    if (kind === 'drafts' && Object.hasOwn(patch, 'body') && !patch.body.trim()) {
+      for (const field of fields.drafts) localStorage.removeItem(namespace + kind + '/' + id + '/' + field);
+      return null;
+    }
+    if (kind === 'drafts' && !Object.hasOwn(patch, 'body') && !readEntry(kind, id)) return null;
     for (const [field, value] of entries) {
       const key = namespace + kind + '/' + id + '/' + field;
       if (value) localStorage.setItem(key, value);
