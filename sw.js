@@ -1,8 +1,8 @@
 const prefix = 'zametila:' + new URL(self.registration.scope).pathname + ':';
-const cacheName = prefix + '2';
+const cacheName = prefix + '3';
 const assets = [
   './', './index.html', './style.css', './fonts.css', './app.js', './store.js', './diary.js', './ideas.js', './words.js', './drafts.js',
-  './manifest.webmanifest', './assets/still-life.webp', './assets/apple-touch-icon.png',
+  './diary-store.js', './book-notes.js', './manifest.webmanifest', './assets/still-life.webp', './assets/apple-touch-icon.png',
   './assets/icon-192.png', './assets/icon-512.png', './assets/inter-cyrillic.woff2',
   './assets/inter-latin.woff2', './assets/pt-serif-cyrillic.woff2', './assets/pt-serif-latin.woff2'
 ];

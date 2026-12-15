@@ -1,9 +1,10 @@
 import {initDiary} from './diary.js';
 import {initIdeas} from './ideas.js';
 import {initDrafts} from './drafts.js';
+import {initBookNotes} from './book-notes.js';
 
 const links = [...document.querySelectorAll('[data-tab]')];
-const titles = {diary: 'Дневник', ideas: 'Слова', drafts: 'Черновики'};
+const titles = {diary: 'Дневник', ideas: 'Слова', drafts: 'Черновики', books: 'Из книг'};
 function showTab() {
   const hash = location.hash.slice(1);
   const selected = Object.hasOwn(titles, hash) ? hash : 'diary';
@@ -23,7 +24,7 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0);
 });
 showTab();
-for (const init of [initDiary, initIdeas, initDrafts]) {
+for (const init of [initDiary, initIdeas, initDrafts, initBookNotes]) {
   try {
     init();
   } catch (error) {

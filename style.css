@@ -84,6 +84,11 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .entry-item strong, .entry-item time { font-size: 15px; line-height: 1.35; font-weight: 650; }
 .entry-item small, .entry-preview { color: var(--muted); font-size: 13px; line-height: 1.45; }
 .entry-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.diary-phrase { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#diary-history article.entry-item { gap: 7px; color: var(--ink); }
+#diary-history time { color: var(--cobalt-dark); }
+.entry-edit { justify-self: start; margin-top: 3px; }
+.primary-button:disabled { background: #e4e6df; border-color: #d7dad0; color: #565d55; cursor: default; }
 .footnote { display: flex; align-items: center; gap: 7px; margin-block: 22px 0; padding-bottom: max(26px, env(safe-area-inset-bottom)); color: var(--muted); font-size: 12px; }
 .footnote svg { flex: none; }
 .app-message { margin-bottom: 14px; padding: 11px 15px; border: 1px solid #c88d77; border-radius: 7px; color: #703b29; background: #f9eee8; }
@@ -159,6 +164,6 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 @media (max-width: 570px) {
   .masthead-inner { flex-wrap: wrap; gap: 8px; padding-block: 11px 9px; }
   .masthead-inner .tabs { flex: 1 0 100%; }
-  .masthead-inner .tabs a { flex: 1; min-height: 44px; padding: 6px; }
+  .masthead-inner .tabs a { flex: 1; flex-direction: column; min-width: 0; min-height: 51px; padding: 4px 2px; gap: 2px; white-space: nowrap; }
   .draft-filters button { min-height: 44px; }
 }

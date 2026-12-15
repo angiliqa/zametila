@@ -2,7 +2,8 @@ const namespace = 'zametila.v1/';
 const fields = {
   days: ['first', 'second'],
   ideas: ['noun', 'best', 'worst', 'first', 'last'],
-  drafts: ['kind', 'body']
+  drafts: ['kind', 'body'],
+  books: ['source', 'body']
 };
 const readFailure = 'Не удалось открыть записи на этом устройстве. Проверь доступ к хранилищу браузера.';
 const writeFailure = 'Не удалось сохранить текст на устройстве. Проверь свободное место и попробуй ещё раз.';
@@ -26,13 +27,19 @@ function validId(kind, id) {
     const date = new Date(id + 'T12:00:00Z');
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === id;
   }
-  return (kind === 'ideas' || kind === 'drafts') && /^[a-z0-9-]{1,80}$/.test(id);
+  return Object.hasOwn(fields, kind) && /^[a-z0-9-]{1,80}$/.test(id);
 }
 
 export function readEntry(kind, id) {
   if (!validId(kind, id)) throw new Error('Не удалось определить запись.');
   const result = {id};
   try {
+    if (kind === 'books') {
+      const saved = JSON.parse(localStorage.getItem(namespace + kind + '/' + id));
+      if (saved === null) return null;
+      if (typeof saved.body !== 'string' || typeof saved.source !== 'string') throw new Error(readFailure);
+      return saved.body.trim() ? {id, source: saved.source, body: saved.body} : null;
+    }
     for (const field of fields[kind]) {
       result[field] = localStorage.getItem(namespace + kind + '/' + id + '/' + field) ?? '';
     }
@@ -52,7 +59,8 @@ export function listEntries(kind) {
       const key = localStorage.key(i);
       if (!key?.startsWith(prefix)) continue;
       const [id, field] = key.slice(prefix.length).split('/');
-      if (validId(kind, id) && fields[kind].includes(field)) ids.add(id);
+      const isEntry = kind === 'books' ? field === undefined : fields[kind].includes(field);
+      if (isEntry && validId(kind, id)) ids.add(id);
     }
     return [...ids].sort().reverse().map(id => readEntry(kind, id)).filter(Boolean);
   } catch {
@@ -71,6 +79,14 @@ export function writeFields(kind, id, patch) {
   }
   // An individual field has its own key, so independent edits from two tabs do not overwrite each other.
   try {
+    if (kind === 'books') {
+      const current = readEntry(kind, id) ?? {source: '', body: ''};
+      const source = patch.source ?? current.source;
+      const body = patch.body ?? current.body;
+      if (!body.trim()) throw new Error('Введи мысль или правило.');
+      localStorage.setItem(namespace + kind + '/' + id, JSON.stringify({source, body}));
+      return {id, source, body};
+    }
     if (kind === 'drafts' && Object.hasOwn(patch, 'body') && !patch.body.trim()) {
       for (const field of fields.drafts) localStorage.removeItem(namespace + kind + '/' + id + '/' + field);
       return null;

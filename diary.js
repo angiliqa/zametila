@@ -1,4 +1,5 @@
-import {listEntries, readEntry, todayKey, writeFields} from './store.js';
+import {todayKey} from './store.js';
+import {affectsJournal, blankForm, forgetForm, journalHistory, keepForm, recoverForm, saveForm} from './diary-store.js';
 
 const historyDate = new Intl.DateTimeFormat('ru', {day: 'numeric', month: 'long', year: 'numeric'});
 
@@ -6,98 +7,113 @@ export function initDiary() {
   const editor = document.querySelector('#diary-editor');
   const history = document.querySelector('#diary-history');
   editor.innerHTML = `
-    <div class="editor-head">
-      <h2 tabindex="-1">Запись дня</h2>
-      <input type="date" class="diary-date" aria-label="Дата записи" required>
-    </div>
-    <div class="diary-fields">
-      <label><span>Первая фраза</span><textarea name="first" rows="2" placeholder="Что сегодня произошло?"></textarea></label>
-      <label><span>Вторая фраза</span><textarea name="second" rows="2" placeholder="Какая деталь тебе запомнилась?"></textarea></label>
-    </div>
-    <div class="diary-status">
-      <span class="save-state" role="status"></span>
-      <button type="button" class="quiet-button" hidden>Повторить</button>
-    </div>`;
+    <form>
+      <div class="editor-head">
+        <h2 tabindex="-1">Запись дня</h2>
+        <input type="date" class="diary-date" aria-label="Дата записи" required>
+      </div>
+      <div class="diary-fields">
+        <label><span>Первая фраза</span><textarea name="first" rows="2" placeholder="Что сегодня произошло?"></textarea></label>
+        <label><span>Вторая фраза</span><textarea name="second" rows="2" placeholder="Какая деталь тебе запомнилась?"></textarea></label>
+      </div>
+      <div class="diary-status">
+        <button type="submit" class="primary-button">Сохранить</button>
+        <button type="button" class="quiet-button" data-cancel hidden>Отменить правку</button>
+        <span class="save-state" role="status"></span>
+      </div>
+    </form>`;
   history.innerHTML = `
     <div class="history-head"><h2>Мои записи</h2></div>
-    <div class="history-empty"><p class="muted"></p></div>
+    <p class="history-empty" data-empty></p>
     <div class="entry-list"></div>
-    <button type="button" class="quiet-button" hidden>Показать ещё</button>`;
+    <button type="button" class="quiet-button" data-more hidden>Показать ещё</button>
+    <button type="button" class="quiet-button" data-retry hidden>Повторить</button>`;
 
-  const date = editor.querySelector('input[type=date]');
+  const formElement = editor.querySelector('form');
+  const date = editor.querySelector('[type=date]');
   const fields = [...editor.querySelectorAll('textarea')];
-  const status = editor.querySelector('.save-state');
-  const retry = editor.querySelector('button');
+  const submit = editor.querySelector('[type=submit]');
+  const cancel = editor.querySelector('[data-cancel]');
+  const status = editor.querySelector('[role=status]');
   const list = history.querySelector('.entry-list');
-  const empty = history.querySelector('.history-empty');
-  const more = history.querySelector('button');
-  let selected = todayKey();
-  let dirty = {};
+  const empty = history.querySelector('[data-empty]');
+  const more = history.querySelector('[data-more]');
+  const retry = history.querySelector('[data-retry]');
+  let form = blankForm();
   let shown = 7;
-  let historyTimer;
+  let saving = false;
+  let lastToday = todayKey();
 
-  function showStatus(text, failed = false) {
-    if (status.textContent !== text) status.textContent = text;
+  function message(text, failed = false) {
+    status.textContent = text;
     status.classList.toggle('is-error', failed);
-    retry.hidden = !failed;
+  }
+
+  function hasText() {
+    return Boolean(form.first.trim() || form.second.trim());
+  }
+
+  function renderEditor() {
+    date.max = todayKey();
+    date.value = form.date;
+    for (const field of fields) field.value = form[field.name];
+    editor.querySelector('h2').textContent = form.base ? 'Изменить запись' : 'Запись дня';
+    cancel.hidden = !form.base;
+    submit.disabled = !hasText();
+  }
+
+  function edit(entry) {
+    if (saving) return;
+    if (form.base?.id === entry.id) { fields[0].focus(); return; }
+    if (hasText() || form.base) {
+      message('Сначала сохрани запись, которая открыта в полях.');
+    } else {
+      form = blankForm(entry.date, entry);
+      renderEditor();
+      message('');
+    }
+    editor.scrollIntoView({block: 'start'});
+    editor.querySelector('h2').focus({preventScroll: true});
   }
 
   function showHistory() {
-    clearTimeout(historyTimer);
-    let entries;
+    let rows;
     try {
-      entries = listEntries('days');
+      rows = journalHistory();
     } catch {
-      list.replaceChildren();
+      empty.textContent = 'Не удалось прочитать список записей.';
       empty.hidden = false;
-      empty.firstElementChild.textContent = 'Не удалось прочитать список записей.';
-      more.hidden = true;
+      retry.hidden = false;
       return;
     }
-    const items = entries.slice(0, shown).map(entry => {
-      const row = document.createElement('button');
-      row.type = 'button';
+    const items = rows.slice(0, shown).map(entry => {
+      const row = document.createElement('article');
       row.className = 'entry-item';
-      row.dataset.day = entry.id;
-      if (entry.id === selected) row.setAttribute('aria-current', 'date');
+      row.dataset.day = entry.date;
       const time = document.createElement('time');
-      time.dateTime = entry.id;
-      time.textContent = historyDate.format(new Date(entry.id + 'T12:00:00'));
-      const preview = document.createElement('span');
-      preview.className = 'entry-preview';
-      preview.textContent = (entry.first.trim() || entry.second.trim()).replace(/\s+/gu, ' ');
-      row.append(time, preview);
+      time.dateTime = entry.date;
+      time.textContent = historyDate.format(new Date(entry.date + 'T12:00:00'));
+      row.append(time);
+      for (const text of [entry.first, entry.second]) {
+        if (!text.trim()) continue;
+        const phrase = document.createElement('p');
+        phrase.className = 'diary-phrase';
+        phrase.textContent = text;
+        row.append(phrase);
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'quiet-button entry-edit';
+      button.textContent = 'Изменить';
+      button.addEventListener('click', () => edit(entry));
+      row.append(button);
       return row;
     });
     list.replaceChildren(...items);
-    empty.hidden = !!entries.length;
-    empty.firstElementChild.textContent = 'Здесь появятся дни, о которых ты написала.';
-    more.hidden = entries.length <= shown;
-  }
-
-  function refreshFields(entry, keep) {
-    for (const field of fields) {
-      if (Object.hasOwn(keep, field.name)) continue;
-      const value = entry?.[field.name] ?? '';
-      if (field.value !== value) field.value = value;
-    }
-  }
-
-  function loadDay() {
-    date.max = todayKey();
-    date.value = selected;
-    try {
-      const entry = readEntry('days', selected);
-      refreshFields(entry, dirty);
-      for (const field of fields) field.disabled = false;
-      if (!Object.keys(dirty).length) {
-        showStatus(entry ? 'Сохранено' : 'Фразы сохраняются автоматически');
-      }
-    } catch {
-      for (const field of fields) field.disabled = true;
-      showStatus('Не удалось открыть запись. Попробуй ещё раз.', true);
-    }
-    showHistory();
+    empty.textContent = 'Здесь появятся твои сохранённые записи.';
+    empty.hidden = rows.length > 0;
+    more.hidden = rows.length <= shown;
+    retry.hidden = true;
   }
 
   function warnIfUnsaved(event) {
@@ -105,74 +121,84 @@ export function initDiary() {
     event.returnValue = '';
   }
 
-  function save() {
-    if (!Object.keys(dirty).length) return true;
+  function holdDraft() {
+    const previous = {...form};
+    form.date = date.value;
+    for (const field of fields) form[field.name] = field.value;
+    submit.disabled = !hasText();
     try {
-      const entry = writeFields('days', selected, dirty);
-      refreshFields(entry, dirty);
-      dirty = {};
+      keepForm(form, previous);
       window.removeEventListener('beforeunload', warnIfUnsaved);
-      for (const field of fields) field.disabled = false;
-      showStatus(entry ? 'Сохранено' : 'Запись пуста');
-      clearTimeout(historyTimer);
-      historyTimer = setTimeout(showHistory, 140);
-      return true;
+      message('');
     } catch {
       window.addEventListener('beforeunload', warnIfUnsaved);
-      showStatus('Не удалось сохранить. Текст пока остался в полях.', true);
-      return false;
+      message('Черновик пока только в полях. Попробуй нажать «Сохранить».', true);
     }
   }
 
-  function openDay(target) {
-    if (!target || target > todayKey() || !save()) {
-      date.value = selected;
-      return;
-    }
-    if (selected !== target) {
-      for (const field of fields) field.value = '';
-      selected = target;
-    }
-    loadDay();
+  function clearEditor(text) {
+    const selected = form.date;
+    form = blankForm(selected || todayKey());
+    window.removeEventListener('beforeunload', warnIfUnsaved);
+    renderEditor();
+    message(text);
   }
 
-  for (const field of fields) {
-    field.addEventListener('input', () => {
-      dirty[field.name] = field.value;
-      save();
-    });
-  }
-  retry.addEventListener('click', () => {
-    if (save()) loadDay();
+  formElement.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (saving || !hasText() || !formElement.reportValidity()) return;
+    saving = true;
+    formElement.setAttribute('aria-busy', 'true');
+    for (const control of formElement.elements) control.disabled = true;
+    try {
+      const result = await saveForm(form);
+      // The archive write is final. A stale draft left by failed cleanup is ignored on recovery.
+      try { forgetForm(form); } catch { /* The archive takes precedence. */ }
+      clearEditor(result.copy ? 'Твоя версия сохранена отдельной записью.' : 'Сохранено в «Моих записях».');
+      showHistory();
+    } catch {
+      message('Не удалось сохранить. Текст остался в полях. Попробуй ещё раз.', true);
+    } finally {
+      saving = false;
+      formElement.removeAttribute('aria-busy');
+      for (const control of formElement.elements) control.disabled = false;
+      submit.disabled = !hasText();
+    }
   });
-  date.addEventListener('change', () => openDay(date.value));
-  list.addEventListener('click', event => {
-    const row = event.target.closest('[data-day]');
-    if (!row) return;
-    openDay(row.dataset.day);
-    editor.querySelector('h2').focus({preventScroll: true});
-    editor.scrollIntoView({block: 'start'});
+
+  for (const field of fields) field.addEventListener('input', holdDraft);
+  date.addEventListener('change', holdDraft);
+  cancel.addEventListener('click', () => {
+    if (saving || !form.base) return;
+    const changed = ['date', 'first', 'second'].some(key => form[key] !== form.base[key]);
+    if (changed && !window.confirm('Отменить изменения этой записи?')) return;
+    try {
+      forgetForm(form);
+      clearEditor('');
+    } catch {
+      message('Не удалось закрыть черновик. Попробуй ещё раз.', true);
+    }
   });
-  more.addEventListener('click', () => {
-    shown += 7;
-    showHistory();
-  });
-  window.addEventListener('zametila-storage', event => {
-    if (event.detail.kind && event.detail.kind !== 'days') return;
-    if (!event.detail.id || event.detail.id === selected) loadDay();
-    else showHistory();
-  });
-  let lastToday = selected;
+  more.addEventListener('click', () => { shown += 7; showHistory(); });
+  retry.addEventListener('click', showHistory);
+  window.addEventListener('storage', event => { if (affectsJournal(event.key)) showHistory(); });
   function resume() {
     if (document.hidden) return;
     const now = todayKey();
-    if (now !== lastToday && selected === lastToday && !Object.keys(dirty).length && !fields.includes(document.activeElement)) {
-      selected = now;
+    date.max = now;
+    if (form.date === lastToday && lastToday !== now && !hasText() && !form.base) {
+      form.date = date.value = now;
     }
     lastToday = now;
-    loadDay();
+    showHistory();
   }
   window.addEventListener('pageshow', resume);
   document.addEventListener('visibilitychange', resume);
-  loadDay();
+  try {
+    form = recoverForm() || form;
+  } catch {
+    message('Не удалось прочитать незавершённую запись на устройстве.', true);
+  }
+  renderEditor();
+  showHistory();
 }
