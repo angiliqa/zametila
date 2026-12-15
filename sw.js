@@ -1,5 +1,5 @@
 const prefix = 'zametila:' + new URL(self.registration.scope).pathname + ':';
-const cacheName = prefix + '4';
+const cacheName = prefix + '5';
 const assets = [
   './', './index.html', './style.css', './fonts.css', './app.js', './store.js', './diary.js', './ideas.js', './words.js', './drafts.js',
   './diary-store.js', './book-notes.js', './manifest.webmanifest', './assets/still-life.webp', './assets/apple-touch-icon.png',

@@ -14,6 +14,11 @@ export function initDiary() {
         <h2 tabindex="-1">Запись дня</h2>
         <input type="date" class="diary-date" aria-label="Дата записи" required>
       </div>
+      <aside class="moment-prompt" aria-labelledby="moment-question">
+        <p id="moment-question">В какую секунду для меня что-то изменилось?</p>
+        <p>В первой фразе запиши, что произошло. Во второй — какую мысль, реплику или жест ты запомнила. Может быть, именно тогда ты передумала, решилась на что-то или посмотрела на человека иначе.</p>
+        <a href="https://www.creativity-portal.com/articles/matthew-dicks/secret-great-storytelling.html" target="_blank" rel="noopener noreferrer">Мэттью Дикс о «пятисекундном моменте»</a>
+      </aside>
       <div class="diary-fields">
         <label><span>Первая фраза</span><textarea name="first" rows="2" placeholder="Что сегодня произошло?"></textarea></label>
         <label><span>Вторая фраза</span><textarea name="second" rows="2" placeholder="Какая деталь тебе запомнилась?"></textarea></label>
