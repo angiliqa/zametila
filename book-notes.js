@@ -11,6 +11,8 @@ export function initBookNotes() {
   const listLink = document.querySelector('[data-book-list]');
   const practice = document.querySelector('#dicks-guide');
   const practiceLink = document.querySelector('#open-dicks-guide');
+  const fontGuide = document.querySelector('#font-guide');
+  const fontGuideLink = document.querySelector('#open-font-guide');
   const booksTitle = document.querySelector('#books-title');
   editor.innerHTML = `
     <form>
@@ -170,17 +172,21 @@ export function initBookNotes() {
     const isWriting = view === 'write';
     const isReading = view === 'read';
     const isPractice = view === 'practice';
-    const wasPractice = !practice.hidden;
+    const isFonts = view === 'fonts';
+    const previousGuide = !fontGuide.hidden ? fontGuideLink : !practice.hidden ? practiceLink : null;
     editor.hidden = !isWriting;
     reader.hidden = !isReading;
-    history.hidden = isWriting || isReading || isPractice;
+    history.hidden = isWriting || isReading || isPractice || isFonts;
     practice.hidden = !isPractice;
+    fontGuide.hidden = !isFonts;
     practiceLink.hidden = history.hidden;
-    booksTitle.hidden = isPractice;
+    fontGuideLink.hidden = history.hidden;
+    booksTitle.hidden = isPractice || isFonts;
     writeLink.hidden = history.hidden;
     listLink.hidden = !history.hidden;
-    if (isPractice) {
-      if (focus) practice.querySelector('h1')?.focus({preventScroll: true});
+    if (isPractice || isFonts) {
+      const guide = isFonts ? fontGuide : practice;
+      if (focus) guide.querySelector('h1')?.focus({preventScroll: true});
     } else if (isReading) {
       selectedId = readingId = key;
       displayReader();
@@ -194,7 +200,7 @@ export function initBookNotes() {
       refreshHistory(selectedId);
       if (focus) {
         const previous = [...list.querySelectorAll('a')].find(link => link.dataset.id === selectedId);
-        (wasPractice ? practiceLink : previous ?? history.querySelector('h2')).focus();
+        (previousGuide ?? previous ?? history.querySelector('h2')).focus();
       }
     }
   }

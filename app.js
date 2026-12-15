@@ -3,6 +3,7 @@ import {initIdeas} from './ideas.js';
 import {initDrafts} from './drafts.js';
 import {initBookNotes} from './book-notes.js';
 import {initDicksGuide} from './dicks-guide.js';
+import {initPostFonts} from './post-fonts.js';
 
 const links = [...document.querySelectorAll('[data-tab]')];
 const titles = {diary: 'Дневник', ideas: 'Слова', drafts: 'Черновики', books: 'Из книг'};
@@ -14,7 +15,7 @@ function showTab() {
     if (link.dataset.tab === selected) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.title = titles[selected] + ' · Заметила';
+  document.title = (location.hash === '#books/fonts' ? 'Шрифты для постов' : titles[selected]) + ' · Заметила';
   window.dispatchEvent(new Event('zametila-route'));
 }
 document.querySelector('.skip').addEventListener('click', event => {
@@ -26,7 +27,7 @@ window.addEventListener('hashchange', () => {
   showTab();
 });
 showTab();
-for (const init of [initDiary, initIdeas, initDrafts, initDicksGuide, initBookNotes]) {
+for (const init of [initDiary, initIdeas, initDrafts, initDicksGuide, initBookNotes, initPostFonts]) {
   try {
     init();
   } catch (error) {

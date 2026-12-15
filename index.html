@@ -83,6 +83,7 @@
       <header class="drafts-intro">
         <h1 id="drafts-title">Черновики</h1>
         <p>Что хочешь снять, о чём написать, с какой фразы начать?</p>
+        <a class="draft-font-link" href="#books/fonts">Шрифты для постов</a>
       </header>
       <div class="panel-grid">
         <section id="drafts-editor" class="editor-panel" aria-label="Редактор черновика"></section>
@@ -101,6 +102,44 @@
           <strong>Как рассказывать истории</strong>
           <span>9 приёмов для идей, текстов и съёмок</span>
         </a>
+        <a id="open-font-guide" class="guide-link font-guide-link" href="#books/fonts">
+          <strong>Шрифты для постов</strong>
+          <span>Примерить свою фразу для обложки, субтитров или акцента</span>
+        </a>
+        <section id="font-guide" aria-labelledby="font-guide-title" hidden>
+          <header class="font-preview-head">
+            <h1 id="font-guide-title" tabindex="-1">Шрифты для постов</h1>
+            <label for="font-preview-input">Примерь свою фразу</label>
+            <input id="font-preview-input" type="text" placeholder="Например, «Откуда берутся идеи?»" autocomplete="off" aria-describedby="font-preview-help">
+            <p id="font-preview-help">Введи заголовок или хук и сравни, как он читается в трёх ролях.</p>
+          </header>
+          <div class="font-specimens">
+            <article class="font-card font-cover">
+              <h2>Skin Sans <span>Заголовок</span></h2>
+              <p class="font-specimen" data-font-sample>Откуда берутся идеи?</p>
+              <p>Вынеси на обложку вопрос или короткую фразу. Разбей её на строки там, где при чтении сделала бы паузу.</p>
+              <p class="font-preview-note" id="skin-preview-note">Здесь пример в Vela Sans. Для заголовка в редакторе выбери Skin Sans.</p>
+            </article>
+            <article class="font-card font-caption">
+              <h2>Vela Sans <span>Субтитры</span></h2>
+              <p class="font-specimen" data-font-sample>Иногда всё начинается с одного вопроса.</p>
+              <p>Поставь одну-две строки на спокойном участке кадра. Если буквы сливаются с фоном, перенеси текст или добавь подложку.</p>
+              <a href="./assets/vela-sans-regular.ttf" download="Vela Sans Regular.ttf">Скачать Vela Sans Regular</a>
+            </article>
+            <article class="font-card font-accent">
+              <h2>Playfair Display <span>Акцент</span></h2>
+              <p class="font-specimen" data-font-sample>Любопытство</p>
+              <p>Выбери одно слово или короткую фразу, на которой хочешь задержать взгляд.</p>
+              <a href="./assets/playfair-display.ttf" download="Playfair Display.ttf">Скачать Playfair Display</a>
+            </article>
+          </div>
+          <section class="font-usage">
+            <h2>Как собрать карусель</h2>
+            <p>На обложке задай вопрос в Skin Sans. На следующем слайде дай ответ в Vela Sans. Если в ответе есть слово, на которое падает ударение, выдели его в Playfair Display. Иногда хватает одного заголовка.</p>
+            <p>Открой пост на телефоне в обычном размере. Видно ли заголовок сразу? Можно ли прочитать вторую строку без увеличения?</p>
+            <a href="#drafts">К черновикам</a>
+          </section>
+        </section>
         <section id="dicks-guide" aria-labelledby="practice-title" hidden></section>
         <section id="book-notes-editor" class="editor-panel" aria-label="Записать мысль из книги" hidden></section>
         <aside id="book-notes-history" class="history-panel" aria-label="Сохранённые мысли из книг"></aside>
