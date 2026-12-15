@@ -9,6 +9,9 @@ export function initBookNotes() {
   const reader = document.querySelector('#book-note-reader');
   const writeLink = document.querySelector('[data-book-write]');
   const listLink = document.querySelector('[data-book-list]');
+  const practice = document.querySelector('#dicks-guide');
+  const practiceLink = document.querySelector('#open-dicks-guide');
+  const booksTitle = document.querySelector('#books-title');
   editor.innerHTML = `
     <form>
       <div class="editor-head"><h2 tabindex="-1">Новая заметка</h2></div>
@@ -166,12 +169,19 @@ export function initBookNotes() {
     if (tab !== 'books') return;
     const isWriting = view === 'write';
     const isReading = view === 'read';
+    const isPractice = view === 'practice';
+    const wasPractice = !practice.hidden;
     editor.hidden = !isWriting;
     reader.hidden = !isReading;
-    history.hidden = isWriting || isReading;
+    history.hidden = isWriting || isReading || isPractice;
+    practice.hidden = !isPractice;
+    practiceLink.hidden = history.hidden;
+    booksTitle.hidden = isPractice;
     writeLink.hidden = history.hidden;
     listLink.hidden = !history.hidden;
-    if (isReading) {
+    if (isPractice) {
+      if (focus) practice.querySelector('h1')?.focus({preventScroll: true});
+    } else if (isReading) {
       selectedId = readingId = key;
       displayReader();
       if (focus) readingTitle.focus();
@@ -184,7 +194,7 @@ export function initBookNotes() {
       refreshHistory(selectedId);
       if (focus) {
         const previous = [...list.querySelectorAll('a')].find(link => link.dataset.id === selectedId);
-        (previous ?? history.querySelector('h2')).focus();
+        (wasPractice ? practiceLink : previous ?? history.querySelector('h2')).focus();
       }
     }
   }

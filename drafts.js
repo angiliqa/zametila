@@ -1,4 +1,5 @@
 import {listEntries, newIdeaId, readEntry, writeFields} from './store.js';
+import {lessons} from './dicks-lessons.js';
 
 const formats = {
   shoot: {label: 'Идея съёмки', filter: 'Съёмки', prompt: 'Какой кадр или сцену хочется снять?'},
@@ -15,6 +16,14 @@ export function initDrafts() {
       <h2 tabindex="-1">Мой черновик</h2>
       <button type="button" class="quiet-button" data-new>Новый черновик</button>
     </div>
+    <aside class="moment-prompt" data-practice aria-labelledby="draft-practice-title" hidden>
+      <p id="draft-practice-title" data-practice-title></p>
+      <p id="draft-practice-prompt" data-practice-prompt></p>
+      <div class="draft-practice-actions">
+        <button type="button" class="quiet-button" data-pick-draft hidden>Выбрать черновик</button>
+        <a href="#books/practice">К приёмам</a>
+      </div>
+    </aside>
     <fieldset class="draft-types">
       <legend>Тип черновика</legend>
       <div class="draft-type-options"></div>
@@ -25,7 +34,7 @@ export function initDrafts() {
       <button type="button" class="quiet-button" data-retry hidden>Повторить сохранение</button>
     </div>`;
   history.innerHTML = `
-    <div class="history-head"><h2>Мои черновики</h2></div>
+    <div class="history-head"><h2 tabindex="-1">Мои черновики</h2></div>
     <div class="draft-filters" role="group" aria-label="Фильтр черновиков"></div>
     <div data-error hidden>
       <p class="muted" role="alert">Не удалось открыть список черновиков.</p>
@@ -36,6 +45,8 @@ export function initDrafts() {
     <button type="button" class="quiet-button" data-more hidden>Показать ещё</button>`;
 
   const body = editor.querySelector('textarea');
+  const practicePanel = editor.querySelector('[data-practice]');
+  const pickDraft = practicePanel.querySelector('[data-pick-draft]');
   const options = editor.querySelector('.draft-type-options');
   const status = editor.querySelector('.save-state');
   const retry = editor.querySelector('[data-retry]');
@@ -51,6 +62,24 @@ export function initDrafts() {
   let entries = new Map();
   let shown = 10;
   let pending = {};
+  let practice = null;
+  const practiceSelections = new Map();
+
+  function selectedPracticeDraft(slug) {
+    if (practiceSelections.has(slug)) return practiceSelections.get(slug);
+    try { return sessionStorage.getItem('zametila.practice-draft.v1/' + slug); }
+    catch { return null; }
+  }
+
+  function rememberPracticeDraft(id) {
+    if (!practice || practiceSelections.get(practice.slug) === id) return;
+    practiceSelections.set(practice.slug, id);
+    const key = 'zametila.practice-draft.v1/' + practice.slug;
+    try {
+      if (id) sessionStorage.setItem(key, id);
+      else sessionStorage.removeItem(key);
+    } catch { /* The current tab can still remember the selection in memory. */ }
+  }
 
   for (const [kind, {label}] of Object.entries(formats)) {
     const option = document.createElement('label');
@@ -84,6 +113,7 @@ export function initDrafts() {
   }
 
   function renderHistory() {
+    pickDraft.hidden = entries.size === 0;
     for (const button of filters.children) {
       button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
     }
@@ -143,6 +173,7 @@ export function initDrafts() {
     window.removeEventListener('beforeunload', protectDraft);
     if (entry) entries.set(activeId, entry);
     else entries.delete(activeId);
+    rememberPracticeDraft(entry?.id ?? null);
     setStatus(entry ? 'Сохранено на этом устройстве' : 'Черновик пуст');
     renderHistory();
     return true;
@@ -151,7 +182,7 @@ export function initDrafts() {
   function open(entry) {
     activeId = entry?.id ?? newIdeaId();
     body.value = entry?.body ?? '';
-    chooseKind(entry?.kind ?? filter);
+    chooseKind(entry?.kind ?? practice?.kind ?? filter);
     setStatus(entry ? 'Сохранено на этом устройстве' : 'Сохраняется при вводе');
     renderHistory();
   }
@@ -170,8 +201,15 @@ export function initDrafts() {
   });
   editor.querySelector('[data-new]').addEventListener('click', () => {
     if (!save()) return;
+    rememberPracticeDraft(null);
     open(null);
     body.focus();
+  });
+  pickDraft.addEventListener('click', () => {
+    filter = 'all';
+    renderHistory();
+    history.querySelector('h2').focus({preventScroll: true});
+    history.scrollIntoView({block: 'start'});
   });
   retry.addEventListener('click', save);
   filters.addEventListener('click', event => {
@@ -189,6 +227,7 @@ export function initDrafts() {
       const entry = readEntry('drafts', button.dataset.id);
       if (!entry) { refreshHistory(); return; }
       open(entry);
+      rememberPracticeDraft(entry.id);
       editor.querySelector('h2').focus();
     } catch {
       error.hidden = false;
@@ -208,6 +247,31 @@ export function initDrafts() {
     if (!Object.keys(pending).length) setStatus(latest ? 'Сохранено на этом устройстве' : 'Черновик пуст');
   });
 
+  function showPractice() {
+    const [tab, view, slug] = location.hash.slice(1).split('/');
+    if (tab !== 'drafts') return;
+    const next = view === 'practice' ? lessons.find(lesson => lesson.slug === slug) : null;
+    if ((next ?? null) === practice) return;
+    if (next && !save()) {
+      location.replace(practice ? '#drafts/practice/' + practice.slug : '#drafts');
+      return;
+    }
+    practice = next ?? null;
+    practicePanel.hidden = !practice;
+    if (!practice) {
+      body.removeAttribute('aria-describedby');
+      return;
+    }
+    practicePanel.querySelector('[data-practice-title]').textContent = practice.title;
+    practicePanel.querySelector('[data-practice-prompt]').textContent = practice.prompt;
+    body.setAttribute('aria-describedby', 'draft-practice-prompt');
+    filter = 'all';
+    shown = 10;
+    open(entries.get(selectedPracticeDraft(practice.slug)));
+  }
+
   refreshHistory();
   open(entries.values().next().value);
+  window.addEventListener('zametila-route', showPractice);
+  showPractice();
 }

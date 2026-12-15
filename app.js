@@ -2,6 +2,7 @@ import {initDiary} from './diary.js';
 import {initIdeas} from './ideas.js';
 import {initDrafts} from './drafts.js';
 import {initBookNotes} from './book-notes.js';
+import {initDicksGuide} from './dicks-guide.js';
 
 const links = [...document.querySelectorAll('[data-tab]')];
 const titles = {diary: 'Дневник', ideas: 'Слова', drafts: 'Черновики', books: 'Из книг'};
@@ -25,7 +26,7 @@ window.addEventListener('hashchange', () => {
   showTab();
 });
 showTab();
-for (const init of [initDiary, initIdeas, initDrafts, initBookNotes]) {
+for (const init of [initDiary, initIdeas, initDrafts, initDicksGuide, initBookNotes]) {
   try {
     init();
   } catch (error) {
