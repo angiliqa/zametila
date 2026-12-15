@@ -182,7 +182,11 @@ a.entry-item::after, .diary-record-link::after { content: ''; position: absolute
 .guide-link strong { font: 400 clamp(23px, 3.2vw, 33px)/1.16 var(--serif); letter-spacing: -.035em; }
 .guide-link span { font-size: 14px; }
 .guide-byline { color: #80432d; font-weight: 650; }
-#dicks-guide { min-width: 0; }
+#dicks-guide, #rawling-guide { min-width: 0; }
+.rawling-link, #rawling-guide .practice-hero { background: #e8eee1; border-left-color: #506849; }
+.rawling-link { border-color: #c8d3be; border-left-color: #506849; }
+.rawling-link .guide-byline, .rawling-link::after { color: #435b3b; border-color: #506849; }
+.practice-card-content .practice-example { padding: 10px 14px; background: #eef2e9; border-radius: 8px; }
 .practice-hero { padding: clamp(18px, 4vw, 30px); background: #f2e9d7; border-left: 5px solid var(--terra); border-radius: 12px; }
 .practice-hero h1 { font: 400 clamp(31px, 5vw, 48px)/1.1 var(--serif); letter-spacing: -.047em; margin: 4px 0 12px; }
 .practice-progress { color: var(--cobalt-dark); font-weight: 650; font-size: 14px; }

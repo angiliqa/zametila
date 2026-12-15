@@ -2,7 +2,7 @@ import {initDiary} from './diary.js';
 import {initIdeas} from './ideas.js';
 import {initDrafts} from './drafts.js';
 import {initBookNotes} from './book-notes.js';
-import {initDicksGuide} from './dicks-guide.js';
+import {initDicksGuide, initRawlingGuide} from './dicks-guide.js';
 import {initPostFonts} from './post-fonts.js';
 
 const links = [...document.querySelectorAll('[data-tab]')];
@@ -27,7 +27,7 @@ window.addEventListener('hashchange', () => {
   showTab();
 });
 showTab();
-for (const init of [initDiary, initIdeas, initDrafts, initDicksGuide, initBookNotes, initPostFonts]) {
+for (const init of [initDiary, initIdeas, initDrafts, initDicksGuide, initRawlingGuide, initBookNotes, initPostFonts]) {
   try {
     init();
   } catch (error) {

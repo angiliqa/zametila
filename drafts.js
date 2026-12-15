@@ -1,5 +1,12 @@
 import {listEntries, newIdeaId, readEntry, writeFields} from './store.js';
-import {lessons} from './dicks-lessons.js';
+import {dicksBook, rawlingBook} from './practice-books.js';
+
+const practices = new Map();
+for (const book of [dicksBook, rawlingBook]) {
+  for (const lesson of book.lessons) {
+    practices.set(lesson.slug, {...lesson, bookView: book.view});
+  }
+}
 
 const formats = {
   shoot: {label: 'Идея съёмки', filter: 'Съёмки', prompt: 'Какой кадр или сцену хочется снять?'},
@@ -21,7 +28,7 @@ export function initDrafts() {
       <p id="draft-practice-prompt" data-practice-prompt></p>
       <div class="draft-practice-actions">
         <button type="button" class="quiet-button" data-pick-draft hidden>Выбрать черновик</button>
-        <a href="#books/practice">К приёмам</a>
+        <a data-back-to-practice>К упражнению</a>
       </div>
     </aside>
     <fieldset class="draft-types">
@@ -250,7 +257,7 @@ export function initDrafts() {
   function showPractice() {
     const [tab, view, slug] = location.hash.slice(1).split('/');
     if (tab !== 'drafts') return;
-    const next = view === 'practice' ? lessons.find(lesson => lesson.slug === slug) : null;
+    const next = view === 'practice' ? practices.get(slug) : null;
     if ((next ?? null) === practice) return;
     if (next && !save()) {
       location.replace(practice ? '#drafts/practice/' + practice.slug : '#drafts');
@@ -264,6 +271,9 @@ export function initDrafts() {
     }
     practicePanel.querySelector('[data-practice-title]').textContent = practice.title;
     practicePanel.querySelector('[data-practice-prompt]').textContent = practice.prompt;
+    const back = practicePanel.querySelector('[data-back-to-practice]');
+    back.href = '#books/' + practice.bookView + '/' + practice.slug;
+    back.textContent = practice.bookView === dicksBook.view ? 'К приёму' : 'К упражнению';
     body.setAttribute('aria-describedby', 'draft-practice-prompt');
     filter = 'all';
     shown = 10;

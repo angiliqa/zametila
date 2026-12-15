@@ -1,6 +1,4 @@
-import {lessons} from './dicks-lessons.js';
-
-const progressPrefix = 'zametila.v1/practice-dicks/';
+import {dicksBook, rawlingBook} from './practice-books.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -10,11 +8,20 @@ function element(tag, className, text) {
 }
 
 export function initDicksGuide() {
-  const guide = document.querySelector('#dicks-guide');
+  initPracticeGuide(document.querySelector('#dicks-guide'), dicksBook);
+}
+
+export function initRawlingGuide() {
+  initPracticeGuide(document.querySelector('#rawling-guide'), rawlingBook);
+}
+
+function initPracticeGuide(guide, book) {
+  const {lessons, progressPrefix} = book;
+  const bookPath = '#books/' + book.view;
   const header = element('header', 'practice-hero');
-  const author = element('p', 'practice-author', 'Мэттью Дикс');
-  const title = element('h1', '', 'Как рассказывать истории');
-  title.id = 'practice-title';
+  const author = element('p', 'practice-author', book.author);
+  const title = element('h1', '', book.title);
+  title.id = guide.getAttribute('aria-labelledby');
   title.tabIndex = -1;
   const progress = element('p', 'practice-progress');
   progress.setAttribute('role', 'status');
@@ -63,8 +70,13 @@ export function initDicksGuide() {
       check.append(toggle, element('span', '', 'Попробовала'));
       const actions = element('div', 'practice-actions');
       actions.append(apply, check);
-      content.append(element('small', 'practice-chapter', lesson.chapter), element('p', '', lesson.body),
-        source, element('p', 'practice-question', lesson.prompt), actions);
+      content.append(element('small', 'practice-chapter', lesson.chapter), element('p', '', lesson.body));
+      if (lesson.example) {
+        const example = element('p', 'practice-example');
+        example.append(element('strong', '', 'Пример. '), lesson.example);
+        content.append(example);
+      }
+      content.append(source, element('p', 'practice-question', lesson.prompt), actions);
       card.append(summary, content);
       section.append(card);
       cards.set(lesson.slug, {card, summary, mark, toggle});
@@ -96,12 +108,12 @@ export function initDicksGuide() {
 
   function openRequestedCard() {
     const [tab, view, slug] = location.hash.slice(1).split('/');
-    if (tab !== 'books' || view !== 'practice') return;
+    if (tab !== 'books' || view !== book.view) return;
     const requested = cards.get(slug);
     if (requested) {
       requested.card.open = true;
       requestAnimationFrame(() => {
-        if (location.hash !== '#books/practice/' + slug) return;
+        if (location.hash !== bookPath + '/' + slug) return;
         requested.summary.focus({preventScroll: true});
         requested.card.scrollIntoView({block: 'start'});
       });

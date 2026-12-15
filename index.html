@@ -97,12 +97,17 @@
         <a class="quiet-button" data-book-list href="#books" hidden>К списку заметок</a>
       </header>
       <div class="panel-grid">
-        <a id="open-dicks-guide" class="guide-link" href="#books/practice">
+        <a id="open-dicks-guide" class="guide-link" href="#books/practice" aria-controls="dicks-guide">
           <span class="guide-byline">Мэттью Дикс</span>
           <strong>Как рассказывать истории</strong>
           <span>9 приёмов для идей, текстов и съёмок</span>
         </a>
-        <a id="open-font-guide" class="guide-link font-guide-link" href="#books/fonts">
+        <a id="open-rawling-guide" class="guide-link rawling-link" href="#books/rawling" aria-controls="rawling-guide">
+          <span class="guide-byline">Стив Роулинг</span>
+          <strong>Я хочу больше идей</strong>
+          <span>3 упражнения с примерами для съёмки, текста и хука</span>
+        </a>
+        <a id="open-font-guide" class="guide-link font-guide-link" href="#books/fonts" aria-controls="font-guide">
           <strong>Шрифты для постов</strong>
           <span>Примерить свою фразу для обложки, субтитров или акцента</span>
         </a>
@@ -141,6 +146,7 @@
           </section>
         </section>
         <section id="dicks-guide" aria-labelledby="practice-title" hidden></section>
+        <section id="rawling-guide" aria-labelledby="rawling-title" hidden></section>
         <section id="book-notes-editor" class="editor-panel" aria-label="Записать мысль из книги" hidden></section>
         <aside id="book-notes-history" class="history-panel" aria-label="Сохранённые мысли из книг"></aside>
         <article id="book-note-reader" class="reader-panel editor-panel" aria-label="Чтение книжной заметки" hidden></article>

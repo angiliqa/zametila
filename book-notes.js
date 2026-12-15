@@ -9,10 +9,9 @@ export function initBookNotes() {
   const reader = document.querySelector('#book-note-reader');
   const writeLink = document.querySelector('[data-book-write]');
   const listLink = document.querySelector('[data-book-list]');
-  const practice = document.querySelector('#dicks-guide');
-  const practiceLink = document.querySelector('#open-dicks-guide');
-  const fontGuide = document.querySelector('#font-guide');
-  const fontGuideLink = document.querySelector('#open-font-guide');
+  const guides = [...document.querySelectorAll('#books .guide-link')].map(link => ({
+    link, view: link.hash.split('/')[1], panel: document.getElementById(link.getAttribute('aria-controls'))
+  }));
   const booksTitle = document.querySelector('#books-title');
   editor.innerHTML = `
     <form>
@@ -171,22 +170,20 @@ export function initBookNotes() {
     if (tab !== 'books') return;
     const isWriting = view === 'write';
     const isReading = view === 'read';
-    const isPractice = view === 'practice';
-    const isFonts = view === 'fonts';
-    const previousGuide = !fontGuide.hidden ? fontGuideLink : !practice.hidden ? practiceLink : null;
+    const activeGuide = guides.find(guide => guide.view === view);
+    const previousGuide = guides.find(guide => !guide.panel.hidden)?.link;
     editor.hidden = !isWriting;
     reader.hidden = !isReading;
-    history.hidden = isWriting || isReading || isPractice || isFonts;
-    practice.hidden = !isPractice;
-    fontGuide.hidden = !isFonts;
-    practiceLink.hidden = history.hidden;
-    fontGuideLink.hidden = history.hidden;
-    booksTitle.hidden = isPractice || isFonts;
+    history.hidden = isWriting || isReading || Boolean(activeGuide);
+    for (const guide of guides) {
+      guide.panel.hidden = guide !== activeGuide;
+      guide.link.hidden = history.hidden;
+    }
+    booksTitle.hidden = Boolean(activeGuide);
     writeLink.hidden = history.hidden;
     listLink.hidden = !history.hidden;
-    if (isPractice || isFonts) {
-      const guide = isFonts ? fontGuide : practice;
-      if (focus) guide.querySelector('h1')?.focus({preventScroll: true});
+    if (activeGuide) {
+      if (focus) activeGuide.panel.querySelector('h1')?.focus({preventScroll: true});
     } else if (isReading) {
       selectedId = readingId = key;
       displayReader();
