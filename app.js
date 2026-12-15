@@ -6,7 +6,7 @@ import {initBookNotes} from './book-notes.js';
 const links = [...document.querySelectorAll('[data-tab]')];
 const titles = {diary: 'Дневник', ideas: 'Слова', drafts: 'Черновики', books: 'Из книг'};
 function showTab() {
-  const hash = location.hash.slice(1);
+  const hash = location.hash.slice(1).split('/')[0];
   const selected = Object.hasOwn(titles, hash) ? hash : 'diary';
   for (const id of Object.keys(titles)) document.getElementById(id).hidden = id !== selected;
   for (const link of links) {
@@ -14,14 +14,15 @@ function showTab() {
     else link.removeAttribute('aria-current');
   }
   document.title = titles[selected] + ' · Заметила';
+  window.dispatchEvent(new Event('zametila-route'));
 }
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   document.getElementById('content').focus();
 });
 window.addEventListener('hashchange', () => {
-  showTab();
   window.scrollTo(0, 0);
+  showTab();
 });
 showTab();
 for (const init of [initDiary, initIdeas, initDrafts, initBookNotes]) {

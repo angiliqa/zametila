@@ -56,12 +56,14 @@
         <div class="hero-copy">
           <h1 id="diary-title">Две фразы <em>о дне</em></h1>
           <p>Что сегодня случилось? Что из этого хочется запомнить?</p>
+          <a class="quiet-button diary-archive-link" href="#diary/list">Мои записи</a>
         </div>
         <div class="hero-art" aria-hidden="true"><img src="./assets/still-life.webp" alt="" width="780" height="560"></div>
       </div>
       <div class="panel-grid">
         <section id="diary-editor" class="editor-panel" aria-label="Редактор записи"></section>
         <aside id="diary-history" class="history-panel" aria-label="История дневника"></aside>
+        <article id="diary-reader" class="reader-panel editor-panel" aria-label="Чтение записи дневника" hidden></article>
       </div>
     </section>
     <section id="ideas" class="workspace" aria-labelledby="ideas-title" hidden>
@@ -88,13 +90,15 @@
       </div>
     </section>
     <section id="books" class="workspace" aria-labelledby="books-title" hidden>
-      <header class="drafts-intro">
+      <header class="drafts-intro books-intro">
         <h1 id="books-title">Из книг</h1>
-        <p>Какая мысль тебе пригодится? Что хочется попробовать?</p>
+        <a class="primary-button" data-book-write href="#books/write">Написать заметку</a>
+        <a class="quiet-button" data-book-list href="#books" hidden>К списку заметок</a>
       </header>
       <div class="panel-grid">
-        <section id="book-notes-editor" class="editor-panel" aria-label="Записать мысль из книги"></section>
+        <section id="book-notes-editor" class="editor-panel" aria-label="Записать мысль из книги" hidden></section>
         <aside id="book-notes-history" class="history-panel" aria-label="Сохранённые мысли из книг"></aside>
+        <article id="book-note-reader" class="reader-panel editor-panel" aria-label="Чтение книжной заметки" hidden></article>
       </div>
     </section>
     <noscript><p class="app-message">Для дневника и упражнений включи JavaScript в браузере.</p></noscript>

@@ -6,6 +6,8 @@ const historyDate = new Intl.DateTimeFormat('ru', {day: 'numeric', month: 'long'
 export function initDiary() {
   const editor = document.querySelector('#diary-editor');
   const history = document.querySelector('#diary-history');
+  const section = document.querySelector('#diary');
+  const reader = document.querySelector('#diary-reader');
   editor.innerHTML = `
     <form>
       <div class="editor-head">
@@ -23,11 +25,19 @@ export function initDiary() {
       </div>
     </form>`;
   history.innerHTML = `
-    <div class="history-head"><h2>Мои записи</h2></div>
+    <div class="history-head"><h2 tabindex="-1">Мои записи</h2><a href="#diary" class="quiet-button" data-write hidden>К дневнику</a></div>
     <p class="history-empty" data-empty></p>
     <div class="entry-list"></div>
     <button type="button" class="quiet-button" data-more hidden>Показать ещё</button>
     <button type="button" class="quiet-button" data-retry hidden>Повторить</button>`;
+  reader.innerHTML = `
+    <a class="quiet-button" href="#diary/list">К списку записей</a>
+    <h2 tabindex="-1"></h2>
+    <div data-phrases></div>
+    <div class="reader-actions">
+      <button type="button" class="quiet-button" data-edit>Изменить</button>
+      <button type="button" class="quiet-button" data-retry hidden>Повторить</button>
+    </div>`;
 
   const formElement = editor.querySelector('form');
   const date = editor.querySelector('[type=date]');
@@ -43,6 +53,9 @@ export function initDiary() {
   let shown = 7;
   let saving = false;
   let lastToday = todayKey();
+  let readingId = '';
+  let openEntry = null;
+  let focusAfterEdit = false;
 
   function message(text, failed = false) {
     status.textContent = text;
@@ -64,16 +77,44 @@ export function initDiary() {
 
   function edit(entry) {
     if (saving) return;
-    if (form.base?.id === entry.id) { fields[0].focus(); return; }
-    if (hasText() || form.base) {
-      message('Сначала сохрани запись, которая открыта в полях.');
-    } else {
-      form = blankForm(entry.date, entry);
-      renderEditor();
-      message('');
+    if (form.base?.id !== entry.id) {
+      if (hasText() || form.base) {
+        message('Сначала сохрани запись, которая открыта в полях.');
+      } else {
+        form = blankForm(entry.date, entry);
+        renderEditor();
+        message('');
+      }
     }
+    if (section.dataset.diaryView !== 'write') {
+      focusAfterEdit = true;
+      location.hash = 'diary';
+    } else {
+      focusEditor();
+    }
+  }
+
+  function focusEditor() {
     editor.scrollIntoView({block: 'start'});
     editor.querySelector('h2').focus({preventScroll: true});
+  }
+
+  function phrase(text, className) {
+    const paragraph = document.createElement('p');
+    paragraph.className = className;
+    paragraph.textContent = text;
+    return paragraph;
+  }
+
+  function showReader(entry, failed = false) {
+    openEntry = entry;
+    const title = reader.querySelector('h2');
+    title.textContent = entry ? historyDate.format(new Date(entry.date + 'T12:00:00')) :
+      (failed ? 'Не удалось прочитать запись' : 'Запись не найдена на этом устройстве');
+    const phrases = entry ? [entry.first, entry.second].filter(text => text.trim()) : [];
+    reader.querySelector('[data-phrases]').replaceChildren(...phrases.map(text => phrase(text, 'reading-text')));
+    reader.querySelector('[data-edit]').hidden = !entry;
+    reader.querySelector('[data-retry]').hidden = !failed;
   }
 
   function showHistory() {
@@ -81,30 +122,37 @@ export function initDiary() {
     try {
       rows = journalHistory();
     } catch {
+      if (section.dataset.diaryView === 'read') showReader(null, true);
       empty.textContent = 'Не удалось прочитать список записей.';
       empty.hidden = false;
       retry.hidden = false;
+      return;
+    }
+    if (section.dataset.diaryView === 'read') {
+      showReader(rows.find(entry => entry.id === readingId));
       return;
     }
     const items = rows.slice(0, shown).map(entry => {
       const row = document.createElement('article');
       row.className = 'entry-item';
       row.dataset.day = entry.date;
+      const link = document.createElement('a');
+      link.className = 'diary-record-link';
+      link.href = '#diary/read/' + entry.id;
       const time = document.createElement('time');
       time.dateTime = entry.date;
       time.textContent = historyDate.format(new Date(entry.date + 'T12:00:00'));
-      row.append(time);
+      link.append(time);
       for (const text of [entry.first, entry.second]) {
         if (!text.trim()) continue;
-        const phrase = document.createElement('p');
-        phrase.className = 'diary-phrase';
-        phrase.textContent = text;
-        row.append(phrase);
+        link.append(phrase(text, section.dataset.diaryView === 'list' ? 'entry-preview' : 'diary-phrase'));
       }
+      row.append(link);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'quiet-button entry-edit';
       button.textContent = 'Изменить';
+      button.hidden = section.dataset.diaryView === 'list';
       button.addEventListener('click', () => edit(entry));
       row.append(button);
       return row;
@@ -114,6 +162,30 @@ export function initDiary() {
     empty.hidden = rows.length > 0;
     more.hidden = rows.length <= shown;
     retry.hidden = true;
+  }
+
+  function route(focus = false) {
+    if (section.hidden) return;
+    const [, view, id] = location.hash.split('/');
+    const previousId = readingId;
+    const mode = view === 'read' ? 'read' : view === 'list' ? 'list' : 'write';
+    readingId = mode === 'read' ? id || '' : '';
+    section.dataset.diaryView = mode;
+    section.querySelector('.hero').hidden = mode !== 'write';
+    editor.hidden = mode !== 'write';
+    history.hidden = mode === 'read';
+    reader.hidden = mode !== 'read';
+    history.querySelector('[data-write]').hidden = mode !== 'list';
+    showHistory();
+    if (focusAfterEdit && mode === 'write') {
+      focusAfterEdit = false;
+      focusEditor();
+    } else if (focus && mode === 'read') {
+      reader.querySelector('h2').focus({preventScroll: true});
+    } else if (focus && mode === 'list') {
+      const target = Array.from(list.querySelectorAll('a')).find(link => link.hash === '#diary/read/' + previousId);
+      (target || history.querySelector('h2')).focus();
+    }
   }
 
   function warnIfUnsaved(event) {
@@ -181,6 +253,9 @@ export function initDiary() {
   });
   more.addEventListener('click', () => { shown += 7; showHistory(); });
   retry.addEventListener('click', showHistory);
+  reader.querySelector('[data-edit]').addEventListener('click', () => { if (openEntry) edit(openEntry); });
+  reader.querySelector('[data-retry]').addEventListener('click', showHistory);
+  window.addEventListener('zametila-route', () => route(true));
   window.addEventListener('storage', event => { if (affectsJournal(event.key)) showHistory(); });
   function resume() {
     if (document.hidden) return;
@@ -200,5 +275,5 @@ export function initDiary() {
     message('Не удалось прочитать незавершённую запись на устройстве.', true);
   }
   renderEditor();
-  showHistory();
+  route();
 }

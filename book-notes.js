@@ -6,6 +6,9 @@ const fields = ['source', 'body'];
 export function initBookNotes() {
   const editor = document.querySelector('#book-notes-editor');
   const history = document.querySelector('#book-notes-history');
+  const reader = document.querySelector('#book-note-reader');
+  const writeLink = document.querySelector('[data-book-write]');
+  const listLink = document.querySelector('[data-book-list]');
   editor.innerHTML = `
     <form>
       <div class="editor-head"><h2 tabindex="-1">Новая заметка</h2></div>
@@ -24,7 +27,8 @@ export function initBookNotes() {
       </div>
     </form>`;
   history.innerHTML = `
-    <div class="history-head"><h2>Мои заметки</h2></div>
+    <div class="history-head"><h2 tabindex="-1">Мои заметки</h2></div>
+    <p class="save-state" data-feedback role="status"></p>
     <p class="muted" data-empty>Здесь появятся мысли, которые ты сохранила из книг.</p>
     <div data-error hidden>
       <p class="muted" role="alert">Не удалось открыть список заметок.</p>
@@ -32,6 +36,14 @@ export function initBookNotes() {
     </div>
     <ul class="entry-list"></ul>
     <button type="button" class="quiet-button" data-more hidden>Показать ещё</button>`;
+  reader.innerHTML = `
+    <div class="editor-head"><h2 tabindex="-1"></h2></div>
+    <p class="reading-text"></p>
+    <div class="editor-status">
+      <a href="#books" class="quiet-button">К списку заметок</a>
+      <button type="button" class="quiet-button" data-edit>Изменить</button>
+      <button type="button" class="quiet-button" data-retry hidden>Повторить</button>
+    </div>`;
 
   const form = editor.querySelector('form');
   const heading = editor.querySelector('h2');
@@ -41,6 +53,13 @@ export function initBookNotes() {
   const empty = history.querySelector('[data-empty]');
   const error = history.querySelector('[data-error]');
   const more = history.querySelector('[data-more]');
+  const feedback = history.querySelector('[data-feedback]');
+  const readingTitle = reader.querySelector('h2');
+  const readingText = reader.querySelector('.reading-text');
+  const edit = reader.querySelector('[data-edit]');
+  const retryReading = reader.querySelector('[data-retry]');
+  let readingId = '';
+  let selectedId = '';
   let id = newIdeaId();
   let original = null;
   let shown = 10;
@@ -92,26 +111,26 @@ export function initBookNotes() {
       }
     } catch { /* The form also works when session storage is unavailable. */ }
   }
-  function refreshHistory() {
+  function refreshHistory(revealId = '') {
     try {
       const entries = listEntries('books');
+      if (revealId) shown = Math.max(shown, entries.findIndex(entry => entry.id === revealId) + 1);
       const rows = entries.slice(0, shown).map(entry => {
         const row = document.createElement('li');
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'entry-item';
-        button.dataset.id = entry.id;
-        if (entry.id === original?.id) button.setAttribute('aria-current', 'true');
+        const link = document.createElement('a');
+        link.href = '#books/read/' + entry.id;
+        link.className = 'entry-item reading-link';
+        link.dataset.id = entry.id;
         const title = document.createElement('strong');
         const preview = entry.body.trim().replace(/\s+/gu, ' ');
         title.textContent = preview.length > 120 ? preview.slice(0, 120) + '…' : preview;
-        button.append(title);
+        link.append(title);
         if (entry.source) {
           const label = document.createElement('small');
           label.textContent = entry.source;
-          button.append(label);
+          link.append(label);
         }
-        row.append(button);
+        row.append(link);
         return row;
       });
       list.replaceChildren(...rows);
@@ -127,6 +146,59 @@ export function initBookNotes() {
   function canLeave() {
     return !Object.keys(changes()).length || window.confirm('Оставить изменения без сохранения?');
   }
+  function displayReader() {
+    let entry;
+    retryReading.hidden = true;
+    try {
+      entry = /^[a-z0-9-]{1,80}$/.test(readingId) ? readEntry('books', readingId) : null;
+      readingTitle.textContent = entry?.source || 'Заметка';
+      readingText.textContent = entry?.body ?? 'На этом устройстве такой заметки нет.';
+    } catch {
+      readingTitle.textContent = 'Заметка';
+      readingText.textContent = 'Не удалось прочитать заметку.';
+      retryReading.hidden = false;
+    }
+    edit.hidden = !entry;
+    return entry;
+  }
+  function showRoute(focus = false) {
+    const [tab, view, key = ''] = location.hash.slice(1).split('/');
+    if (tab !== 'books') return;
+    const isWriting = view === 'write';
+    const isReading = view === 'read';
+    editor.hidden = !isWriting;
+    reader.hidden = !isReading;
+    history.hidden = isWriting || isReading;
+    writeLink.hidden = history.hidden;
+    listLink.hidden = !history.hidden;
+    if (isReading) {
+      selectedId = readingId = key;
+      displayReader();
+      if (focus) readingTitle.focus();
+    } else if (isWriting) {
+      feedback.textContent = '';
+      if (focus) heading.focus();
+    } else {
+      if (original && !saving && !Object.keys(changes()).length) display(null);
+      writeLink.textContent = Object.keys(changes()).length ? 'Продолжить заметку' : 'Написать заметку';
+      refreshHistory(selectedId);
+      if (focus) {
+        const previous = [...list.querySelectorAll('a')].find(link => link.dataset.id === selectedId);
+        (previous ?? history.querySelector('h2')).focus();
+      }
+    }
+  }
+  edit.addEventListener('click', () => {
+    if (saving) return;
+    const entry = displayReader();
+    if (!entry || (original?.id !== entry.id && !canLeave())) return;
+    if (original?.id !== entry.id) {
+      display(entry);
+      keepDraft();
+    }
+    location.hash = 'books/write';
+  });
+  retryReading.addEventListener('click', displayReader);
 
   form.addEventListener('input', () => {
     form.elements.body.setCustomValidity('');
@@ -143,6 +215,7 @@ export function initBookNotes() {
     }
     const patch = changes();
     let message = 'Сохранено в «Мои заметки».';
+    let savedId = id;
     function commit() {
       if (Object.keys(patch).length) {
         const latest = readEntry('books', id);
@@ -151,7 +224,8 @@ export function initBookNotes() {
           ? !latest || Object.keys(patch).some(key => latest[key] !== original[key] && latest[key] !== patch[key])
           : latest && fields.some(key => latest[key] !== form.elements[key].value);
         if (conflict) {
-          writeFields('books', newIdeaId(), {
+          savedId = newIdeaId();
+          writeFields('books', savedId, {
             source: form.elements.source.value, body: form.elements.body.value
           });
           message = 'Сохранена отдельная заметка. Исходная запись изменилась в другом окне.';
@@ -174,29 +248,16 @@ export function initBookNotes() {
     }
     display(null);
     keepDraft();
-    shown = 10;
-    refreshHistory();
-    setStatus(message);
+    selectedId = savedId;
+    feedback.textContent = message;
+    if (location.hash === '#books/write') location.hash = 'books';
+    else refreshHistory(savedId);
   });
   cancel.addEventListener('click', () => {
     if (!canLeave()) return;
     display(null);
     keepDraft();
-    refreshHistory();
-  });
-  list.addEventListener('click', event => {
-    const button = event.target.closest('button[data-id]');
-    if (saving || !button || button.dataset.id === original?.id || !canLeave()) return;
-    try {
-      const entry = readEntry('books', button.dataset.id);
-      if (!entry) { refreshHistory(); return; }
-      display(entry);
-      keepDraft();
-      refreshHistory();
-      heading.focus();
-    } catch {
-      error.hidden = false;
-    }
+    location.hash = 'books';
   });
   more.addEventListener('click', () => { shown += 10; refreshHistory(); });
   history.querySelector('[data-retry]').addEventListener('click', refreshHistory);
@@ -205,8 +266,10 @@ export function initBookNotes() {
     if (!saving && original && !Object.keys(changes()).length) {
       try { display(readEntry('books', id)); } catch { /* Retry is offered in the archive. */ }
     }
-    refreshHistory();
+    if (location.hash.startsWith('#books/read/')) displayReader();
+    if (location.hash === '#books') refreshHistory();
   });
+  window.addEventListener('zametila-route', () => showRoute(true));
   restoreDraft();
-  refreshHistory();
+  showRoute();
 }
