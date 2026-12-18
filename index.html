@@ -83,11 +83,17 @@
       <header class="drafts-intro">
         <h1 id="drafts-title">Черновики</h1>
         <p>Что хочешь снять, о чём написать, с какой фразы начать?</p>
-        <a class="draft-font-link" href="#books/fonts">Шрифты для постов</a>
+        <div class="draft-tools">
+          <button type="button" class="primary-button" data-start-draft>Записать идею</button>
+          <button type="button" class="quiet-button" id="drafts-import-button">Добавить идеи из файла</button>
+          <input type="file" id="drafts-import-file" accept=".json,application/json" hidden>
+          <a class="draft-font-link" href="#books/fonts">Шрифты для постов</a>
+        </div>
+        <p id="drafts-import-status" class="save-state" role="status"></p>
       </header>
       <div class="panel-grid">
-        <section id="drafts-editor" class="editor-panel" aria-label="Редактор черновика"></section>
         <aside id="drafts-history" class="history-panel" aria-label="Сохранённые черновики"></aside>
+        <section id="drafts-editor" class="editor-panel" aria-label="Редактор черновика"></section>
       </div>
     </section>
     <section id="books" class="workspace" aria-labelledby="books-title" hidden>

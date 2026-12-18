@@ -1,12 +1,12 @@
 const prefix = 'zametila:' + new URL(self.registration.scope).pathname + ':';
-const cacheName = prefix + '8';
+const cacheName = prefix + '9';
 const assets = [
   './', './index.html', './style.css', './fonts.css', './app.js', './store.js', './diary.js', './ideas.js', './words.js', './drafts.js',
   './diary-store.js', './book-notes.js', './dicks-guide.js', './dicks-lessons.js', './manifest.webmanifest', './assets/still-life.webp', './assets/apple-touch-icon.png',
   './assets/icon-192.png', './assets/icon-512.png', './assets/inter-cyrillic.woff2',
   './assets/inter-latin.woff2', './assets/pt-serif-cyrillic.woff2', './assets/pt-serif-latin.woff2',
   './post-fonts.js', './assets/vela-sans-regular.ttf', './assets/playfair-display.ttf',
-  './practice-books.js', './rawling-lessons.js'
+  './practice-books.js', './rawling-lessons.js', './draft-import.js'
 ];
 const shell = new Set(assets.map(path => new URL(path, self.registration.scope).href));
 

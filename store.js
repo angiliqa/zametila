@@ -2,7 +2,7 @@ const namespace = 'zametila.v1/';
 const fields = {
   days: ['first', 'second'],
   ideas: ['noun', 'best', 'worst', 'first', 'last'],
-  drafts: ['kind', 'body'],
+  drafts: ['kind', 'project', 'body'],
   books: ['source', 'body']
 };
 const readFailure = 'Не удалось открыть записи на этом устройстве. Проверь доступ к хранилищу браузера.';
@@ -76,6 +76,9 @@ export function writeFields(kind, id, patch) {
   }
   if (kind === 'drafts' && Object.hasOwn(patch, 'kind') && !['shoot', 'text', 'hook'].includes(patch.kind)) {
     throw new Error('Выбери тип черновика.');
+  }
+  if (kind === 'drafts' && Object.hasOwn(patch, 'project') && !['', 'visit', 'personal'].includes(patch.project)) {
+    throw new Error('Выбери проект черновика.');
   }
   // An individual field has its own key, so independent edits from two tabs do not overwrite each other.
   try {
